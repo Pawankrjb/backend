@@ -13,6 +13,12 @@ const register = async (req, res) => {
   try {
     const { collegeId, password, name, role, department } = req.body;
 
+    if (!collegeId || !password || !name || !department) {
+      return res.status(400).json({
+        error: 'College ID, password, name, and department are required'
+      });
+    }
+
     // Check if user already exists
     const userExists = await User.findOne({ collegeId });
     if (userExists) {
@@ -46,6 +52,9 @@ const register = async (req, res) => {
     });
   } catch (error) {
     console.error('Error in register:', error);
+    if (error.code === 11000) {
+      return res.status(409).json({ error: 'User already exists with this college ID' });
+    }
     res.status(500).json({ error: error.message });
   }
 };
@@ -55,11 +64,14 @@ const login = async (req, res) => {
   try {
     const { collegeId, password, role } = req.body;
 
-    // Check if user exists with the given role
-    const user = await User.findOne({ collegeId, role });
+    if (!collegeId || !password) {
+      return res.status(400).json({ error: 'College ID and password are required' });
+    }
 
-    if (!user) {
-      return res.status(404).json({ error: `User not found with role '${role}'` });
+    const user = await User.findOne({ collegeId });
+
+    if (!user || (role && user.role !== role)) {
+      return res.status(401).json({ error: 'Invalid credentials' });
     }
 
     // Check password
